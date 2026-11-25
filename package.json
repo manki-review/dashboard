@@ -8,7 +8,8 @@
     "typecheck": "tsc",
     "test": "vitest run",
     "migrate": "wrangler d1 migrations apply manki-dashboard --local",
-    "backfill": "esbuild scripts/backfill.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/backfill.mjs --log-level=error && node dist/backfill.mjs"
+    "backfill": "esbuild scripts/backfill.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/backfill.mjs --log-level=error && node dist/backfill.mjs",
+    "report": "esbuild scripts/report.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/report.mjs --log-level=error && node dist/report.mjs"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.9.2",
