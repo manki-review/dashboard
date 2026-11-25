@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "manki-dashboard",
+  "compatibility_date": "2026-11-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "main": "src/index.ts",
+  "d1_databases": [
+    // The id is set when the owner creates the database. Local runs and tests don't use it.
+    { "binding": "DB", "database_name": "manki-dashboard", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  "observability": { "enabled": true, "traces": { "enabled": true } }
+}
