@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+dist/
+.dev.vars
+worktrees/
+design-variations/
+/local-data/
