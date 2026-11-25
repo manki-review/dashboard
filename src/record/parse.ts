@@ -5,7 +5,7 @@ import { list, num, obj, oneOf, str } from './read';
 import type { Json } from './read';
 
 /** The account whose reviews hold round records. Any other author's text is never parsed. */
-const AUTHOR = 'manki-review[bot]';
+export const AUTHOR = 'manki-review[bot]';
 
 /** A review as GitHub's REST API lists it. */
 export interface RawReview {

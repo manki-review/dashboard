@@ -68,3 +68,11 @@ CREATE TABLE pin (
   ref TEXT NOT NULL,
   PRIMARY KEY (repo, sha)
 ) STRICT, WITHOUT ROWID;
+
+-- Where an interrupted backfill goes on. PRs are read from the newest update back.
+CREATE TABLE backfill (
+  repo TEXT PRIMARY KEY,
+  cursor TEXT,
+  started_at TEXT NOT NULL,
+  done_at TEXT
+) STRICT, WITHOUT ROWID;

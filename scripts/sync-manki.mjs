@@ -8,10 +8,11 @@ const TARGET = new URL('../src/vendor/manki.ts', import.meta.url);
 const PARTS = {
   'src/types.ts': [
     'FindingSeverity', 'migrateLegacySeverity', 'SEVERITY_FIELDS', 'SEVERITY_FIELDS_OF', 'CONFIG_FIELDS',
-    'migrateStoredSeverities', 'migrateFields', 'migrateSeverityCounts',
+    'migrateStoredSeverities', 'migrateFields', 'migrateSeverityCounts', 'SEVERITY_TOKEN_PATTERN',
   ],
-  'src/utils.ts': ['linesBelow', 'ownMarker'],
-  'src/review-record.ts': ['RECORD_OPENER', 'hasReviewRecord', 'extractReviewRecords'],
+  'src/utils.ts': ['COMMENT_MARKER', 'linesBelow', 'ownMarker'],
+  'src/review-record.ts': ['RECORD_OPENER', 'hasReviewRecord', 'extractReviewRecords', 'extractReplyRecords'],
+  'src/recap.ts': ['SEVERITY_MARKER_RE', 'severityMarker', 'threadSeverity'],
 };
 
 /** Returns the top-level declaration `name` of `source`: its line up to the first line that closes it at column 0. */
@@ -44,7 +45,7 @@ for (const [file, names] of Object.entries(PARTS)) {
   const res = await fetch(`https://raw.githubusercontent.com/manki-review/manki/${sha}/${file}`);
   if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
   const source = await res.text();
-  for (const name of names) out += `\n${declaration(source, name)}\n`;
+  for (const name of names) out += `\n${declaration(source, name).replace(/^function/, 'export function')}\n`;
 }
 
 if (flag === '--check') {

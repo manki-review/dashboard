@@ -30,7 +30,7 @@ export function migrateStoredSeverities<T>(record: T): T {
   return record;
 }
 
-function migrateFields(record: unknown, severityFields: ReadonlySet<string>): void {
+export function migrateFields(record: unknown, severityFields: ReadonlySet<string>): void {
   if (Array.isArray(record)) {
     for (const entry of record) migrateFields(entry, severityFields);
   } else if (record && typeof record === 'object') {
@@ -49,7 +49,7 @@ function migrateFields(record: unknown, severityFields: ReadonlySet<string>): vo
   }
 }
 
-function migrateSeverityCounts(counts: Record<string, unknown>): Record<string, unknown> {
+export function migrateSeverityCounts(counts: Record<string, unknown>): Record<string, unknown> {
   const migrated: Record<string, unknown> = {};
   for (const [severity, count] of Object.entries(counts)) {
     const key = migrateLegacySeverity(severity);
@@ -57,6 +57,10 @@ function migrateSeverityCounts(counts: Record<string, unknown>): Record<string, 
   }
   return migrated;
 }
+
+export const SEVERITY_TOKEN_PATTERN = 'blocker|warning|note|ignore|suggestion|nitpick|required|nit';
+
+export const COMMENT_MARKER = '<!-- manki -->';
 
 export function linesBelow(body: string, anchor?: string): string[] {
   const lines = body.split('\n');
@@ -84,4 +88,20 @@ export function extractReviewRecords(body: string): { records: string[]; errors:
   } catch (error) {
     return { records: [], errors: [error instanceof Error ? error.message : String(error)] };
   }
+}
+
+export function extractReplyRecords(body: string): string[] {
+  const last = body.includes(`\n${COMMENT_MARKER}`) ? ownMarker(body, '<!-- manki-reply-record: ', COMMENT_MARKER) : undefined;
+  return last ? [last] : [];
+}
+
+const SEVERITY_MARKER_RE = new RegExp(`^(${SEVERITY_TOKEN_PATTERN}):(.*)$`);
+
+export function severityMarker(body: string): RegExpMatchArray | null {
+  return ownMarker(body, '<!-- manki:')?.match(SEVERITY_MARKER_RE) ?? null;
+}
+
+export function threadSeverity(body: string): FindingSeverity | 'unknown' {
+  const token = severityMarker(body)?.[1];
+  return token ? migrateLegacySeverity(token) as FindingSeverity : 'unknown';
 }

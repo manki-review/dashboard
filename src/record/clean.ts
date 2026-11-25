@@ -18,8 +18,13 @@ function namesHoldoutFile(value: unknown): boolean {
   return false;
 }
 
+/** Returns `text`, or the left-out mark when it mentions the hold-out cases. */
+export function cleanText(text: string): string {
+  return HOLDOUT.test(text) ? LEFT_OUT : text;
+}
+
 function withoutMentions(value: unknown): unknown {
-  if (typeof value === 'string') return HOLDOUT.test(value) ? LEFT_OUT : value;
+  if (typeof value === 'string') return cleanText(value);
   if (Array.isArray(value)) return value.map(withoutMentions);
   if (value && typeof value === 'object') {
     return Object.fromEntries(Object.entries(value).filter(([key]) => !HOLDOUT.test(key)).map(([key, v]) => [key, withoutMentions(v)]));
