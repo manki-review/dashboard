@@ -89,20 +89,16 @@ A repository needs no other setting. Its fix rates appear once `manki-review/rev
 
 ## Deploy
 
-Deploys run from GitHub Actions on a push to `main` that touches the Worker, its page or its database, and wait for the owner to approve the `production` environment. The deploy applies the D1 migrations first, then deploys the Worker.
+The dashboard runs at https://manki-dashboard.dustinface.me as the Worker `manki-dashboard`, with the D1 database `manki-dashboard`. `wrangler.jsonc` pins the Cloudflare account, so no command reaches another account the same login sees.
 
-One-time setup:
+Deploys run from GitHub Actions on a push to `main` that touches the Worker or its page, and wait for the owner to approve the `production` environment. The deploy token can change this Worker only, not the database, so a migration is applied by hand before its PR is merged: `npx wrangler d1 migrations apply DB --remote`.
 
-1. Create the D1 database: `npx wrangler d1 create dashboard`, and put its id in both `database_id` fields of `wrangler.jsonc`.
-2. Create a Cloudflare API token with only these permissions:
-   - Account, Workers Scripts, Edit, on the account that runs the Worker.
-   - Account, D1, Edit, on the same account, for the migrations.
-   - Zone, Workers Routes, Edit, on the zone of the domain.
-   - Zone, Zone, Read, on the same zone. Wrangler looks up the zone of the route by its name.
-3. In the GitHub repository, create the `production` environment with the owner as required reviewer, add the secret `CLOUDFLARE_API_TOKEN` to it, and the variable `CLOUDFLARE_ACCOUNT_ID`.
-4. Create a fine-grained GitHub token with read access to public repositories only, and set it on the Worker: `npx wrangler secret put GITHUB_TOKEN`.
-5. Add the custom domain to the Worker under `routes` in `wrangler.jsonc`. The page's caching needs it, since the Cache API does not work on `workers.dev`.
-6. Backfill the deployed database once: `npm run backfill -- --remote`.
+One-time setup, already done:
+
+1. Created the database with `npx wrangler d1 create manki-dashboard`, applied the migrations, and backfilled it with `npm run backfill -- --remote`. Both use the wrangler login of this machine.
+2. Deployed the Worker once by hand with `npx wrangler deploy`, which created the Worker and its custom domain. A token scoped to one Worker can only be made for a Worker that exists.
+3. Created a Cloudflare account API token with the Workers role Editor on the Worker `manki-dashboard` only, and Zone, Workers Routes, Edit on the zone `dustinface.me` for the custom domain. It is the secret `CLOUDFLARE_API_TOKEN` of the `production` environment, which has the owner as required reviewer.
+4. Set a fine-grained GitHub token with read access to public repositories only on the Worker: `npx wrangler secret put GITHUB_TOKEN`.
 
 The status line at the top of the page shows when the data was last updated, and warns when the last read of a repository failed or the update is more than an hour old.
 
