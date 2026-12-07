@@ -74,6 +74,12 @@ test('a versioned week is cached for good, and PR text stays plain JSON text', a
   const body = await res.text();
   expect(body).toContain('"title":"<img src=x onerror=alert(1)>"');
   expect((await get(`/data/week/${REPO}/${week}.json`))!.headers.get('cache-control')).toBe('public, max-age=60');
+  // A hit carries the zone's browser cache time on Cloudflare, which must not reach the browser.
+  const path = `https://dash.test/data/week/${REPO}/${week}.json`;
+  await (await caches.open('data')).put(path, new Response('{}', { headers: { 'cache-control': 'public, max-age=14400' } }));
+  const hit = (await get(`/data/week/${REPO}/${week}.json`))!;
+  expect(await hit.text()).toBe('{}');
+  expect(hit.headers.get('cache-control')).toBe('public, max-age=60');
 });
 
 test('the PR file holds the finding titles the week files leave out', async () => {

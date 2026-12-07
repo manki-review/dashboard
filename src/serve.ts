@@ -86,33 +86,39 @@ const isWeek = (week: string) => /^\d{4}-\d{2}-\d{2}$/.test(week) && weekOf(week
  */
 export async function serveData(request: Request, db: D1Database, ctx: ExecutionContext, now: () => string): Promise<Response | null> {
   const url = new URL(request.url);
-  const json = (body: string, maxAge: number) => new Response(body, {
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${maxAge}`, 'x-content-type-options': 'nosniff' },
-  });
+  const json = (body: BodyInit | null) => new Response(body, { headers: { 'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff' } });
   let build: (() => Promise<Response>) | undefined;
+  let maxAge = 60;
   const repoOf = (owner?: string, name?: string) => REPOS.find(r => r.name === `${owner}/${name}`)?.name;
   const parts = url.pathname.split('/').slice(2);
   if (url.pathname === '/data/status.json') {
-    build = async () => json(JSON.stringify(await readStatus(db, now())), 60);
+    build = async () => json(JSON.stringify(await readStatus(db, now())));
   } else if (parts[0] === 'week' && parts.length === 4) {
     const [, owner, name, file] = parts;
     const repo = repoOf(owner, name);
     const week = file?.replace(/\.json$/, '') ?? '';
     // Only a versioned URL may be kept for good, since its version changes with its data.
-    if (repo && isWeek(week)) build = async () => json(await readWeek(db, repo, week), url.searchParams.has('v') ? 31_536_000 : 60);
+    if (repo && isWeek(week)) {
+      build = async () => json(await readWeek(db, repo, week));
+      if (url.searchParams.has('v')) maxAge = 31_536_000;
+    }
   } else if (parts[0] === 'pr' && parts.length === 4) {
     const [, owner, name, file] = parts;
     const repo = repoOf(owner, name);
     const number = Number(file?.replace(/\.json$/, ''));
-    if (repo && Number.isSafeInteger(number) && number > 0) build = async () => json(await readPr(db, repo, number), 300);
+    if (repo && Number.isSafeInteger(number) && number > 0) {
+      build = async () => json(await readPr(db, repo, number));
+      maxAge = 300;
+    }
   }
   if (!build) return url.pathname.startsWith('/data/') ? new Response('Not found', { status: 404 }) : null;
   if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
 
   const cache = await caches.open('data');
   const hit = await cache.match(request);
-  if (hit) return hit;
-  const response = await build();
-  ctx.waitUntil(cache.put(request, response.clone()));
+  // Cloudflare gives a cached response object the zone's browser cache time, so a hit is answered as a new response.
+  const response = hit ? json(hit.body) : await build();
+  response.headers.set('cache-control', `public, max-age=${maxAge}`);
+  if (!hit) ctx.waitUntil(cache.put(request, response.clone()));
   return response;
 }
