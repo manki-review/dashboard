@@ -44,8 +44,8 @@ export function renderCost(ctx: Ctx): Node {
       section('Cost by stage', 'The cost of each pipeline stage per round that lists stages, and its share of their cost.', byTable(ctx, 'perStage')),
       section('Cost by model', 'The cost of each model per round that lists models, with its calls, failed calls and share of input read from the cache.', byTable(ctx, 'perModel')),
       weeklySection(ctx, 'minutes'),
-      section('Waiting', `Minutes from the push to a finished review, and minutes a round waited for a runner, from the rounds that record them. Runner waits are recorded from 7.4 on. ${leftOutNote(ctx.view.filter)}`,
-        table(['Repository', 'Review, median', 'Review, 9 in 10 under', 'Rounds', 'Runner wait, median', 'Runner wait, 9 in 10 under', 'Rounds'], readable(ctx).map(name => {
+      section('Waiting', `Minutes a review ran, and minutes a round waited for a runner before it, from the rounds that record them. Runner waits are recorded from 7.4 on. ${leftOutNote(ctx.view.filter)}`,
+        table(['Repository', 'Review ran, median', 'Review ran, 9 in 10 under', 'Rounds', 'Runner wait, median', 'Runner wait, 9 in 10 under', 'Rounds'], readable(ctx).map(name => {
           const list = rounds(ctx, { repos: [name] });
           const wall = percentiles(list.map(r => r.wallClockMs === null ? null : r.wallClockMs / 60_000));
           const queue = percentiles(list.map(r => r.queuedMs === null ? null : r.queuedMs / 60_000));
