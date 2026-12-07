@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "manki-dashboard",
+  // Pinned, so no command can reach another account this login sees.
+  "account_id": "3b92b0c57c5dbec24ddfbf114e17db8e",
+  "compatibility_date": "2026-11-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "src/index.ts",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "manki-dashboard.dustinface.me", "custom_domain": true }],
+  "build": { "command": "npm run build" },
+  "assets": { "directory": "public", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/data/*"] },
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "manki-dashboard", "database_id": "4de1961e-80ac-4698-b3f7-1160bdcc5518", "migrations_dir": "migrations" }
+  ],
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+  "env": {
+    // Only for `npm run backfill -- --remote`, which writes to the deployed database from this machine.
+    "remote": {
+      "d1_databases": [
+        { "binding": "DB", "database_name": "manki-dashboard", "database_id": "4de1961e-80ac-4698-b3f7-1160bdcc5518", "migrations_dir": "migrations", "remote": true }
+      ]
+    }
+  }
+}

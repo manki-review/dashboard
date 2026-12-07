@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "lib": ["es2024", "dom", "dom.iterable"], "types": ["node"] },
+  "include": ["./**/*.ts", "../metrics/**/*.ts", "../data-file.ts", "../record/parse.ts"],
+  "exclude": []
+}
