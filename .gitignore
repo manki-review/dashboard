@@ -1,7 +1,9 @@
-node_modules/
+node_modules
 .wrangler/
 dist/
 .dev.vars
 worktrees/
 design-variations/
 /local-data/
+public/app.js
+public/app.js.map

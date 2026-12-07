@@ -4,8 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "esbuild src/app/main.ts --bundle --format=esm --minify --sourcemap --target=es2022 --outfile=public/app.js --log-level=warning",
+    "dev": "wrangler dev --test-scheduled",
     "sync-manki": "node scripts/sync-manki.mjs",
-    "typecheck": "tsc",
+    "typecheck": "tsc && tsc -p src/app",
     "test": "vitest run",
     "migrate": "wrangler d1 migrations apply manki-dashboard --local",
     "backfill": "esbuild scripts/backfill.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/backfill.mjs --log-level=error && node dist/backfill.mjs",

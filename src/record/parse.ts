@@ -14,6 +14,8 @@ export interface RawReview {
   body: string | null;
   state: string;
   submitted_at: string | null;
+  /** When the body was last edited, so a later read can tell an edited review from a known one. */
+  edited_at?: string | null;
 }
 
 export const SEVERITIES = ['blocker', 'warning', 'note'] as const;

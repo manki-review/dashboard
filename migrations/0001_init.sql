@@ -4,6 +4,7 @@ CREATE TABLE repo (
   last_ok TEXT,
   last_try TEXT,
   last_error TEXT,
+  -- Every PR updated before this time has been read.
   read_until TEXT
 ) STRICT;
 
@@ -22,6 +23,8 @@ CREATE TABLE pr (
   deletions INTEGER,
   undecoded INTEGER NOT NULL DEFAULT 0,
   threads TEXT,
+  -- When a read last changed the row, so a data file is built again only after a change.
+  stored_at TEXT NOT NULL,
   PRIMARY KEY (repo, number)
 ) STRICT, WITHOUT ROWID;
 
@@ -34,10 +37,21 @@ CREATE TABLE round (
   day TEXT NOT NULL,
   version TEXT,
   facts TEXT NOT NULL,
-  raw BLOB
+  raw BLOB,
+  stored_at TEXT NOT NULL
 ) STRICT;
 CREATE INDEX round_by_day ON round (repo, day);
 CREATE INDEX round_by_pr ON round (repo, pr);
+
+-- Every review of Manki's account that was read, so an update fetches only new or edited ones.
+CREATE TABLE review (
+  review_id INTEGER PRIMARY KEY,
+  repo TEXT NOT NULL,
+  pr INTEGER NOT NULL,
+  edited_at TEXT,
+  kind TEXT NOT NULL CHECK (kind IN ('round', 'undecoded', 'none'))
+) STRICT;
+CREATE INDEX review_by_pr ON review (repo, pr);
 
 CREATE TABLE finding (
   review_id INTEGER NOT NULL REFERENCES round (review_id) ON DELETE CASCADE,
@@ -49,10 +63,12 @@ CREATE TABLE finding (
   PRIMARY KEY (review_id, idx)
 ) STRICT, WITHOUT ROWID;
 
+-- The counts of one merged PR's fix-rate line, as the data files use them.
 CREATE TABLE fix_rate (
   repo TEXT NOT NULL,
   pr INTEGER NOT NULL,
-  line TEXT NOT NULL,
+  counts TEXT NOT NULL,
+  stored_at TEXT NOT NULL,
   PRIMARY KEY (repo, pr)
 ) STRICT, WITHOUT ROWID;
 
@@ -75,4 +91,16 @@ CREATE TABLE backfill (
   cursor TEXT,
   started_at TEXT NOT NULL,
   done_at TEXT
+) STRICT, WITHOUT ROWID;
+
+-- The ETag of each GitHub file the update reads, so an unchanged file costs no rate limit.
+CREATE TABLE etag (
+  url TEXT PRIMARY KEY,
+  etag TEXT NOT NULL
+) STRICT, WITHOUT ROWID;
+
+-- Small JSON results the update prepares, so a visitor's request reads one row.
+CREATE TABLE summary (
+  key TEXT PRIMARY KEY,
+  json TEXT NOT NULL
 ) STRICT, WITHOUT ROWID;
