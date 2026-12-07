@@ -1,3 +1,4 @@
+import type { Budget } from './config';
 import type { Fetch } from './github';
 import { fetchPr, fetchUpdated } from './github';
 import { ingestPr, recordSuccess } from './ingest';
@@ -5,16 +6,6 @@ import { AUTHOR } from './record/parse';
 
 /** How far before `read_until` a listing starts again, since GitHub's search can lag behind an update. */
 const OVERLAP_MS = 10 * 60_000;
-
-/** How much one run may do per repository, so it stays inside a Worker's limits on CPU time and subrequests. */
-export interface Budget {
-  /** Pages of updated PRs to list. */
-  pages: number;
-  /** PRs to read in full. */
-  prs: number;
-  /** Review bodies to read and parse. */
-  reviews: number;
-}
 
 export interface UpdateResult { prs: number; rounds: number; more: boolean }
 

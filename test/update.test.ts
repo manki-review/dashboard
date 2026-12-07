@@ -4,7 +4,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import type { Fetch } from '../src/github';
 import { runUpdate } from '../src/index';
 import { updateRepo } from '../src/update';
-import type { Budget } from '../src/update';
+import type { Budget } from '../src/config';
 import fixture from './fixtures/v7.7.json';
 
 const REPO = 'manki-review/token-service';
