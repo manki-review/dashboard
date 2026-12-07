@@ -1,5 +1,5 @@
 import type { Severity } from '../record/parse';
-import { byVersion, prKey } from './data';
+import { approved, byVersion, prKey } from './data';
 import type { Dataset, FindingRow, PrRow, RoundRow } from './data';
 import type { Part } from './stats';
 
@@ -99,9 +99,9 @@ export const METRICS: Metric[] = [
   { id: 'one_round', label: 'Done in one round', unit: 'share', better: 'higher', over: 'PRs', decides: 'Whether the first review is enough. Finished PRs only.',
     parts: perPr(rs => rs.length === 1 ? 1 : 0) },
   { id: 'rounds_to_approval', label: 'Rounds to first approval', unit: 'count', better: 'lower', over: 'PRs',
-    decides: 'How long authors wait. By the verdict in the record, so a dismissed approval still counts. PRs never approved are left out.',
+    decides: 'How long authors wait. A held approval does not count, a later dismissed one does. PRs never approved are left out.',
     parts: perPr(rs => {
-      const i = rs.findIndex(r => r.outcome === 'READY');
+      const i = rs.findIndex(approved);
       return i < 0 ? null : i + 1;
     }) },
   { id: 'blockers', label: 'Posted blockers per round', unit: 'count', better: 'neither', over: 'rounds', decides: 'How often a review blocks. Rounds from 7.5.0 on.', parts: posted(['blocker']) },
@@ -130,5 +130,5 @@ export const METRICS: Metric[] = [
     parts: overRounds(r => r.usage.failedCalls, r => r.usage.calls) },
   { id: 'ready', label: 'Rounds that ended ready', unit: 'share', better: 'neither', over: 'rounds', decides: 'How often a review finds nothing to block.', parts: perRound(r => r.outcome === null ? null : r.outcome === 'READY' ? 1 : 0) },
   { id: 'held', label: 'Approvals held', unit: 'share', better: 'lower', over: 'rounds', decides: 'How often a ready round still could not approve.',
-    parts: (rounds) => perRound(r => r.held === null ? null : r.held === 'no' ? 0 : 1)(rounds.filter(r => r.outcome === 'READY')) },
+    parts: (rounds) => perRound(r => approved(r) ? 0 : 1)(rounds.filter(r => r.outcome === 'READY' && r.verdict === 'APPROVE')) },
 ];

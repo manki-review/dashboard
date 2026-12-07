@@ -36,6 +36,12 @@ export interface Filter {
   finder?: string;
 }
 
+/**
+ * Whether the round approved the PR on GitHub. A held approval keeps the approve verdict in the record but is posted as a
+ * comment, and a dismissed approval was given before it was dismissed.
+ */
+export const approved = (r: Pick<RoundRow, 'verdict' | 'reviewState'>): boolean => r.verdict === 'APPROVE' && r.reviewState !== 'COMMENTED';
+
 export const prKey = (r: { repo: string; pr: number }): string => `${r.repo}#${r.pr}`;
 
 /** Compares two versions such as 7.7.5 and 7.10.0 by number. */

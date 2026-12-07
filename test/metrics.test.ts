@@ -50,9 +50,15 @@ describe('counting', () => {
 });
 
 describe('PRs', () => {
-  test('a dismissed approval still counts, and a PR without one is left out', () => {
-    const rounds = [round({ outcome: 'ADDRESS_FIRST' }), round({ at: '2026-11-21T00:00:00.000Z', reviewState: 'DISMISSED' }), round({ pr: 2, outcome: 'ADDRESS_FIRST' })];
-    expect(value('rounds_to_approval', rounds)).toMatchObject({ value: 2, used: 1 });
+  test('a dismissed approval still counts, a held one does not, and a PR without one is left out', () => {
+    const block = { outcome: 'ADDRESS_FIRST', verdict: 'REQUEST_CHANGES', reviewState: 'DISMISSED' } as const;
+    const held = { reviewState: 'COMMENTED', held: 'warnings' } as const;
+    const rounds = [
+      round(block), round({ at: '2026-11-21T00:00:00.000Z', ...held }), round({ at: '2026-11-22T00:00:00.000Z', reviewState: 'DISMISSED' }),
+      round({ pr: 2, ...block }), round({ pr: 2, at: '2026-11-21T00:00:00.000Z', ...held }),
+    ];
+    expect(value('rounds_to_approval', rounds)).toMatchObject({ value: 3, used: 1, total: 2 });
+    expect(value('held', rounds)).toMatchObject({ value: 2 / 3 });
   });
 
   test('open PRs are left out', () => {
