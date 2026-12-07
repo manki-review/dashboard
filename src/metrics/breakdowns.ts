@@ -1,10 +1,11 @@
 import type { Severity } from '../record/parse';
 import type { Thread } from '../threads';
-import { prKey } from './data';
+import { approved, prKey } from './data';
 import type { Dataset, FixCount, PrRow, RoundRow } from './data';
 import { finishedPrs, isPosted, knowsPlaces } from './metrics';
 import { estimate, MIN_PRS } from './stats';
 import type { Estimate, Part } from './stats';
+import type { Metric } from './metrics';
 
 const sum = <T>(items: T[], value: (item: T) => number) => items.reduce((s, i) => s + value(i), 0);
 
@@ -12,8 +13,8 @@ export interface FixRow { name: string; estimate: Estimate; posted: number; fixe
 
 /**
  * The share of posted findings that got fixed, per severity, finder or category, over the merged PRs among `rounds`.
- * By finder and category it counts blockers and warnings only, since notes are rarely meant to be fixed. A row stands
- * out when even the top of its 95% range is below the share over all rows, on enough PRs.
+ * By finder and category it counts blockers and warnings only, since notes are rarely meant to be fixed. A finder stands
+ * out when even the top of its 95% range is below the share over all finders, on enough PRs.
  */
 export function fixRateBy(rounds: RoundRow[], data: Dataset, by: 'severity' | 'finder' | 'category'): { all: Estimate; rows: FixRow[] } {
   const merged = finishedPrs(rounds, data).filter(p => p.pr.state === 'MERGED' && p.pr.fixes);
@@ -25,7 +26,7 @@ export function fixRateBy(rounds: RoundRow[], data: Dataset, by: 'severity' | 'f
     const e = estimate(parts(list), merged.length);
     return {
       name, estimate: e, posted: sum(list, x => x.c.posted), fixed: sum(list, x => x.c.fixed), dismissed: sum(list, x => x.c.dismissed),
-      untouched: sum(list, x => x.c.untouched), standsOut: all.value !== null && e.high !== null && e.high < all.value && e.prs >= MIN_PRS,
+      untouched: sum(list, x => x.c.untouched), standsOut: by === 'finder' && all.value !== null && e.high !== null && e.high < all.value && e.prs >= MIN_PRS,
     };
   });
   return { all, rows: rows.sort((a, b) => b.posted - a.posted) };
@@ -120,17 +121,17 @@ export function prEndings(rounds: RoundRow[], data: Dataset): Record<PrEnding, n
   const endings: Record<PrEnding, number> = { approved: 0, held: 0, incomplete: 0, 'not approved': 0 };
   for (const { pr } of finishedPrs(rounds, data)) {
     const last = all.get(prKey({ repo: pr.repo, pr: pr.number }))!.toSorted((a, b) => a.at.localeCompare(b.at)).at(-1)!;
-    endings[last.incomplete ? 'incomplete' : last.verdict === 'APPROVE' ? 'approved' : last.outcome === 'READY' ? 'held' : 'not approved']++;
+    endings[last.incomplete ? 'incomplete' : approved(last) ? 'approved' : last.outcome === 'READY' ? 'held' : 'not approved']++;
   }
   return endings;
 }
 
-/** Rounds whose verdict GitHub now shows as dismissed, per verdict. */
+/** Approvals and change requests GitHub now shows as dismissed, out of those given. */
 export function dismissed(rounds: RoundRow[]): { verdict: string; rounds: number; of: number }[] {
-  return (['APPROVE', 'REQUEST_CHANGES'] as const).map(verdict => {
-    const given = rounds.filter(r => r.verdict === verdict);
-    return { verdict, rounds: given.filter(r => r.reviewState === 'DISMISSED').length, of: given.length };
-  });
+  return [
+    { verdict: 'APPROVE', given: rounds.filter(approved) },
+    { verdict: 'REQUEST_CHANGES', given: rounds.filter(r => r.verdict === 'REQUEST_CHANGES') },
+  ].map(({ verdict, given }) => ({ verdict, rounds: given.filter(r => r.reviewState === 'DISMISSED').length, of: given.length }));
 }
 
 export type ThreadEnding = 'fixed' | 'agreed' | 'withdrawn' | 'resolved without a reply' | 'outdated' | 'open';
@@ -156,10 +157,16 @@ const weekStart = (at: string) => {
   return d.toISOString().slice(0, 10);
 };
 
-/** A metric per week of the rounds' time, each with its range and sample size. */
-export function weekly(rounds: RoundRow[], data: Dataset, parts: (rounds: RoundRow[], data: Dataset) => { parts: Part[]; total: number }): { week: string; estimate: Estimate }[] {
-  return [...Map.groupBy(rounds, r => weekStart(r.at))].sort(([a], [b]) => a.localeCompare(b)).map(([week, list]) => {
-    const p = parts(list, data);
+/**
+ * A metric per week, each with its range and sample size. A metric over rounds groups rounds by their own week, and a
+ * metric over PRs groups each PR's rounds by the week of its first round, so a PR counts once.
+ */
+export function weekly(rounds: RoundRow[], data: Dataset, metric: Pick<Metric, 'over' | 'parts'>): { week: string; estimate: Estimate }[] {
+  const first = new Map<string, string>();
+  for (const r of rounds) if (!first.has(prKey(r)) || r.at < first.get(prKey(r))!) first.set(prKey(r), r.at);
+  const week = (r: RoundRow) => weekStart(metric.over === 'PRs' ? first.get(prKey(r))! : r.at);
+  return [...Map.groupBy(rounds, week)].sort(([a], [b]) => a.localeCompare(b)).map(([week, list]) => {
+    const p = metric.parts(list, data);
     return { week, estimate: estimate(p.parts, p.total) };
   });
 }

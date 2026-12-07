@@ -102,10 +102,16 @@ describe('cost and speed', () => {
     expect(percentiles([null])).toEqual({ p50: null, p90: null, n: 0 });
   });
 
+  test('a metric over PRs counts each PR in the week of its first round', () => {
+    const rounds = [round(), round({ reviewId: 2, at: '2026-11-24T00:00:00.000Z' })];
+    const perPr = METRICS.find(m => m.id === 'rounds_per_pr')!;
+    expect(weekly(rounds, { rounds, prs: [pr(1)] }, perPr).map(w => [w.week, w.estimate.value])).toEqual([['2026-11-16', 2]]);
+  });
+
   test('a metric per week', () => {
     const rounds = [round(), round({ reviewId: 2, pr: 2, at: '2026-11-24T00:00:00.000Z', usage: { ...usage, cost: 4 } })];
     const cost = METRICS.find(m => m.id === 'cost_round')!;
-    expect(weekly(rounds, { rounds, prs: [] }, cost.parts).map(w => [w.week, w.estimate.value])).toEqual([['2026-11-16', 2], ['2026-11-23', 4]]);
+    expect(weekly(rounds, { rounds, prs: [] }, cost).map(w => [w.week, w.estimate.value])).toEqual([['2026-11-16', 2], ['2026-11-23', 4]]);
   });
 });
 
@@ -113,7 +119,7 @@ describe('outcome quality', () => {
   test('a PR ends by its last round, which may be incomplete', () => {
     const rounds = [
       round({ pr: 1 }),
-      round({ pr: 2, outcome: 'READY', verdict: 'COMMENT', held: 'conflict' }),
+      round({ pr: 2, reviewState: 'COMMENTED', held: 'conflict' }),
       round({ pr: 3, outcome: 'ADDRESS_FIRST', verdict: 'REQUEST_CHANGES' }),
       round({ pr: 4 }), round({ pr: 4, at: '2026-11-21T00:00:00.000Z', incomplete: true, outcome: 'INCOMPLETE' }),
     ];
@@ -122,7 +128,10 @@ describe('outcome quality', () => {
   });
 
   test('dismissed verdicts and thread endings', () => {
-    const rounds = [round({ reviewState: 'DISMISSED' }), round({ pr: 2 }), round({ pr: 3, verdict: 'REQUEST_CHANGES', reviewState: 'CHANGES_REQUESTED' })];
+    const rounds = [
+      round({ reviewState: 'DISMISSED' }), round({ pr: 2 }), round({ pr: 4, reviewState: 'COMMENTED', held: 'warnings' }),
+      round({ pr: 3, verdict: 'REQUEST_CHANGES', reviewState: 'CHANGES_REQUESTED' }),
+    ];
     expect(dismissed(rounds)).toEqual([{ verdict: 'APPROVE', rounds: 1, of: 2 }, { verdict: 'REQUEST_CHANGES', rounds: 0, of: 1 }]);
     const threads = [
       { severity: 'warning' as const, resolved: true, outdated: false, decision: 'Fixed' as const },

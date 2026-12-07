@@ -51,12 +51,15 @@ function range(values: number[]): [number, number] {
   return [sorted[Math.floor(sorted.length * 0.025)]!, sorted[Math.ceil(sorted.length * 0.975) - 1]!];
 }
 
-/** Returns the metric over `parts` with its 95% range. `total` is how many items the view holds, used or not. */
-export function estimate(parts: Part[], total: number): Estimate {
+/**
+ * Returns the metric over `parts` with its 95% range. `total` is how many items the view holds, used or not.
+ * Without `withRange` it skips the resampling, for a small chart that shows no range.
+ */
+export function estimate(parts: Part[], total: number, withRange = true): Estimate {
   const prs = byPr(parts);
   const value = ratio(prs);
   const used = parts.length;
-  if (value === null || prs.length < 2) return { value, low: null, high: null, prs: prs.length, used, total };
+  if (value === null || prs.length < 2 || !withRange) return { value, low: null, high: null, prs: prs.length, used, total };
   const [low, high] = range(resample(prs, 1));
   return { value, low, high, prs: prs.length, used, total };
 }
