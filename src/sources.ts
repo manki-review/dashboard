@@ -18,7 +18,7 @@ async function get(db: D1Database, fetch: Fetch, token: string, path: string, ac
   const known = await db.prepare('SELECT etag FROM etag WHERE url = ?').bind(`${url} ${accept}`).first<{ etag: string }>();
   const res = await fetch(url, {
     method: 'GET',
-    headers: { authorization: `Bearer ${token}`, accept, 'user-agent': 'manki-dashboard', ...(known && { 'if-none-match': known.etag }) },
+    headers: { authorization: `Bearer ${token}`, accept, 'user-agent': 'manki-review/dashboard', ...(known && { 'if-none-match': known.etag }) },
   });
   if (res.status === 304) return 'unchanged';
   if (res.status === 404) return null;

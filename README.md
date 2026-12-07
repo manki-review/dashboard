@@ -93,7 +93,7 @@ Deploys run from GitHub Actions on a push to `main` that touches the Worker, its
 
 One-time setup:
 
-1. Create the D1 database: `npx wrangler d1 create manki-dashboard`, and put its id in both `database_id` fields of `wrangler.jsonc`.
+1. Create the D1 database: `npx wrangler d1 create dashboard`, and put its id in both `database_id` fields of `wrangler.jsonc`.
 2. Create a Cloudflare API token with only these permissions:
    - Account, Workers Scripts, Edit, on the account that runs the Worker.
    - Account, D1, Edit, on the same account, for the migrations.

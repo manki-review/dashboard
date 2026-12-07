@@ -84,7 +84,7 @@ async function render(): Promise<void> {
   app.replaceChildren(header(ctx), h('main', {}, body), h('footer', {}, h('div', { class: 'wrap' },
     h('span', {}, `Data read from the round records in Manki's reviews, as of ${at}.`),
     h('span', {}, 'Every number comes with its sample. A change is named only with 10 or more PRs on each side and a 95% range that leaves out no change.'),
-    h('a', { href: 'https://github.com/manki-review/manki-dashboard', rel: 'noopener' }, 'Source and metric definitions'))));
+    h('a', { href: 'https://github.com/manki-review/dashboard', rel: 'noopener' }, 'Source and metric definitions'))));
   document.title = `Manki reviews: ${view.page ? NAV.find(([p]) => p === view.page)?.[1] ?? 'PR' : 'Overview'}`;
 }
 

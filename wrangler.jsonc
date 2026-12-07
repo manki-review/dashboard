@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "manki-dashboard",
+  "name": "dashboard",
   "compatibility_date": "2026-11-25",
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/index.ts",
@@ -11,14 +11,14 @@
   "triggers": { "crons": ["*/15 * * * *"] },
   "d1_databases": [
     // The id is set when the owner creates the database. Local runs and tests don't use it.
-    { "binding": "DB", "database_name": "manki-dashboard", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "dashboard", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
   ],
   "observability": { "enabled": true, "traces": { "enabled": true } },
   "env": {
     // Only for `npm run backfill -- --remote`, which writes to the deployed database from this machine.
     "remote": {
       "d1_databases": [
-        { "binding": "DB", "database_name": "manki-dashboard", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations", "remote": true }
+        { "binding": "DB", "database_name": "dashboard", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations", "remote": true }
       ]
     }
   }

@@ -1,5 +1,5 @@
 {
-  "name": "manki-dashboard",
+  "name": "dashboard",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     "sync-manki": "node scripts/sync-manki.mjs",
     "typecheck": "tsc && tsc -p src/app",
     "test": "vitest run",
-    "migrate": "wrangler d1 migrations apply manki-dashboard --local",
+    "migrate": "wrangler d1 migrations apply dashboard --local",
     "backfill": "esbuild scripts/backfill.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/backfill.mjs --log-level=error && node dist/backfill.mjs",
     "report": "esbuild scripts/report.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/report.mjs --log-level=error && node dist/report.mjs"
   },

@@ -73,7 +73,7 @@ const MORE = (field: 'reviews' | 'reviewThreads', fields: string) => `query($own
 async function graphql<T>(fetch: Fetch, token: string, query: string, variables: object): Promise<T> {
   const res = await fetch('https://api.github.com/graphql', {
     method: 'POST',
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'user-agent': 'manki-dashboard' },
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'user-agent': 'manki-review/dashboard' },
     body: JSON.stringify({ query, variables }),
   });
   if (!res.ok) throw new Error(`GitHub answered HTTP ${res.status}`);
