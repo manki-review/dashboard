@@ -33,7 +33,7 @@ export async function load(): Promise<Loaded> {
 }
 
 export interface PrFile {
-  rounds: (FileRound & { findings: (FileRound['findings'][number] & { title: string | null; file: string | null; line: number | null })[] })[];
+  rounds: (Omit<FileRound, 'findings'> & { findings: (FileRound['findings'][number] & { title: string | null; file: string | null; line: number | null })[] })[];
   prs: WeekFile['prs'];
 }
 

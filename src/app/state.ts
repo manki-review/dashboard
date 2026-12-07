@@ -8,13 +8,13 @@ export interface View {
   filter: Filter;
   /** The length in days of the period the overview compares with the one before. */
   days: number;
-  /** The two versions the comparison shows. */
+  /** The two sides the comparison shows: a version such as 7.8.2, or a minor series such as 7.8 for every 7.8.x. */
   before: string | null;
   after: string | null;
   theme: 'day' | 'night' | null;
 }
 
-export const PAGES = ['', 'compare', 'noise', 'loops', 'cost', 'quality', 'pr'] as const;
+export const PAGES = ['', 'compare', 'noise', 'loops', 'cost', 'quality', 'prs', 'pr'] as const;
 const FLAGS = ['incomplete', 'trivial', 'drafts', 'forced'] as const;
 const VERSION = /^\d+\.\d+\.\d+$/;
 
@@ -24,7 +24,7 @@ export function readView(url: URL): View {
   const [, page = '', owner, name, number] = url.pathname.split('/');
   const list = (key: string) => q.get(key)?.split(',').filter(Boolean) ?? [];
   const date = (key: string) => /^\d{4}-\d{2}-\d{2}$/.test(q.get(key) ?? '') ? `${q.get(key)}T00:00:00.000Z` : undefined;
-  const version = (key: string) => VERSION.test(q.get(key) ?? '') ? q.get(key) : null;
+  const version = (key: string) => /^\d+\.\d+(\.\d+)?$/.test(q.get(key) ?? '') ? q.get(key) : null;
   const theme = q.get('theme');
   const days = Number(q.get('days'));
   const filter: Filter = {
