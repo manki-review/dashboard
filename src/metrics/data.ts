@@ -32,6 +32,8 @@ export interface Filter {
   trivial?: boolean;
   drafts?: boolean;
   forced?: boolean;
+  /** Counts only the findings and fix counts of this finder. Round-level metrics such as cost are not affected. */
+  finder?: string;
 }
 
 export const prKey = (r: { repo: string; pr: number }): string => `${r.repo}#${r.pr}`;
@@ -49,4 +51,13 @@ export function selectRounds(rounds: RoundRow[], f: Filter): RoundRow[] {
     && (!f.versions?.length || (r.version !== null && f.versions.includes(r.version)))
     && (!f.classes?.length || (r.reviewClass !== null && f.classes.includes(r.reviewClass)))
     && (f.incomplete || !r.incomplete) && (f.trivial || r.group !== 'trivial') && (f.drafts || !r.draft) && (f.forced || !r.forced));
+}
+
+/** Keeps only the findings and fix counts of `finder`, for a view filtered by finder. */
+export function byFinder(data: Dataset, finder: string | undefined): Dataset {
+  if (!finder) return data;
+  return {
+    rounds: data.rounds.map(r => ({ ...r, findings: r.findings.filter(f => f.finders.includes(finder)) })),
+    prs: data.prs.map(p => ({ ...p, fixes: p.fixes && p.fixes.filter(c => c.finder === finder) })),
+  };
 }
