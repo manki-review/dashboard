@@ -122,7 +122,7 @@ export const METRICS: Metric[] = [
   { id: 'cost_round', label: 'Cost per round', unit: 'usd', better: 'lower', over: 'rounds', decides: 'What a review costs, at public prices.', parts: perRound(r => r.usage.cost) },
   { id: 'cost_pr', label: 'Cost per PR', unit: 'usd', better: 'lower', over: 'PRs', decides: 'What a change costs to review. PRs with a cost for every round.',
     parts: perPr(rs => rs.some(r => r.usage.cost === null) ? null : rs.reduce((s, r) => s + r.usage.cost!, 0)) },
-  { id: 'minutes', label: 'Minutes per round', unit: 'minutes', better: 'lower', over: 'rounds', decides: 'How long an author waits for a review.', parts: perRound(r => divided(r.wallClockMs, 60_000)) },
+  { id: 'minutes', label: 'Minutes per round', unit: 'minutes', better: 'lower', over: 'rounds', decides: 'How long a review runs, without the wait for a runner.', parts: perRound(r => divided(r.wallClockMs, 60_000)) },
   { id: 'queue', label: 'Minutes before a round starts', unit: 'minutes', better: 'lower', over: 'rounds', decides: 'Whether the runner is the bottleneck.', parts: perRound(r => divided(r.queuedMs, 60_000)) },
   { id: 'cache', label: 'Input read from cache', unit: 'share', better: 'higher', over: 'rounds', decides: 'Whether prompts are cached well. Input includes the cache.',
     parts: overRounds(r => r.usage.cacheReadTokens, r => r.usage.inputTokens) },
